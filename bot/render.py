@@ -8,7 +8,7 @@ import subprocess
 W, H, FPS = 1080, 1920, 30
 PAD = 0.18          # kurze Pause nach jeder Zeile
 INTRO = 0.0         # Titel liegt oben über der ganzen Folge, kein separates Intro nötig
-MOUTH_FPS = 7       # Mund-Animation (auf/zu pro Sekunde)
+MOUTH_FPS = 9       # Mund-Animation (Bildwechsel pro Sekunde)
 
 
 def _run(cmd: list[str], cwd: str | None = None) -> None:
@@ -114,13 +114,21 @@ def assemble(workdir: str, lines: list[dict], background_clip: str | None, overl
     bg = os.path.join(workdir, "bg.mp4")
     render_background(background_clip, total, bg, seed=title)
 
-    # 2) Pro Zeile: Hintergrund-Abschnitt + Figuren mit Mundbewegung des Sprechers
+    # 2) Pro Zeile: Hintergrund + Figuren. Der Mund bewegt sich nur, solange Wörter gesprochen werden.
+    from tts import speech_intervals
     parts = []
     for i, (ln, start) in enumerate(zip(lines, starts)):
         p = os.path.join(workdir, f"line_{i}.mp4")
+        talk = overlays[ln["figur"]]                       # .../talk_X/f_%d.png (Mund auf/zu)
+        idle = talk.replace("f_%d.png", "f_1.png")          # Sprecher hervorgehoben, Mund zu
+        iv = speech_intervals(ln["words"]) or [(0.0, max(ln["dauer"] - PAD, 0.1))]
+        enable = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in iv)
         _run(["ffmpeg", "-y", "-ss", f"{start:.3f}", "-t", f"{ln['dauer']:.3f}", "-i", bg,
-              "-framerate", str(MOUTH_FPS), "-loop", "1", "-i", overlays[ln["figur"]],
-              "-filter_complex", f"[1:v]fps={FPS},format=rgba[o];[0:v][o]overlay=0:0:shortest=1,format=yuv420p",
+              "-loop", "1", "-framerate", str(FPS), "-i", idle,
+              "-framerate", str(MOUTH_FPS), "-loop", "1", "-i", talk,
+              "-filter_complex",
+              f"[1:v]format=rgba[i];[2:v]fps={FPS},format=rgba[t];"
+              f"[0:v][i]overlay=0:0:shortest=1[b];[b][t]overlay=0:0:shortest=1:enable='{enable}',format=yuv420p",
               "-t", f"{ln['dauer']:.3f}", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
               "-r", str(FPS), p])
         parts.append(p)

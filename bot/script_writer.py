@@ -8,34 +8,65 @@ import requests
 API_URL = "https://api.anthropic.com/v1/messages"
 
 
+BEISPIEL = """Beispiel für den gewünschten Stil (NICHT wiederverwenden, nur als Maßstab):
+Titel: Die Selbstbedienungskasse
+A: Horst, guck mal! Ich scanne jetzt selber. Wie ein Profi.
+B: Hans. Das hier ist Folge drei von „Der Mann gegen die Maschine".
+A: Pfff. Banane drauf … Piep! … Zack!
+B: „Unerwarteter Artikel im Ablagebereich."
+A: Was? Das ist meine Banane!
+B: Sie glaubt dir nicht.
+A: Ich leg sie nochmal hin … und nochmal …
+B: Jetzt kommt gleich die Mitarbeiterin. Die mit dem Blick.
+A: Hallo! Die Kasse ist kaputt!
+B: Hans … du hast die ganze Zeit deinen Hausschlüssel gescannt.
+Warum es funktioniert: Jeder hat an der Selbstbedienungskasse schon mal verloren. Konkrete Details
+(„Unerwarteter Artikel im Ablagebereich", „die Mitarbeiterin mit dem Blick") lösen „Ja, genau so ist es!" aus.
+Die Pointe ist überraschend, aber logisch."""
+
+
 def _prompt(cfg: dict, folge: int, bisherige: list[str]) -> str:
     figuren = "\n".join(f"- {f['id']} = {f['name']}: {f['charakter']}" for f in cfg["figuren"])
     gags = "\n".join(f"- {g}" for g in cfg.get("running_gags", []))
     schon = "\n".join(f"- {t}" for t in bisherige[-80:]) or "- (noch keine)"
-    return f"""Du bist Autor der Comedy-Sketch-Serie „{cfg['serien_name']}" für Instagram Reels (30–50 Sekunden).
+    return f"""Du bist Autor der deutschen Comedy-Sketch-Serie „{cfg['serien_name']}" für Instagram Reels (25–45 Sekunden).
 
 Figuren:
 {figuren}
 
-Running Gags (in etwa jeder zweiten Folge einen davon einbauen, nie alle auf einmal):
+Running Gags (in etwa jeder dritten Folge EINEN davon, nie mehrere):
 {gags}
 
 Humor: {cfg['humor']}
 
-Schreibe Folge {folge}.
-- Eine konkrete Alltagssituation an EINEM Ort, die viele Leute aus eigener Erfahrung kennen.
-- Zeile 1 ist ein Hook, der sofort neugierig macht.
-- {cfg['zeilen_min']}–{cfg['zeilen_max']} Dialogzeilen, abwechselnd A und B (zweimal hintereinander dieselbe Figur ist erlaubt, aber selten).
-- Insgesamt höchstens {cfg['max_woerter']} Wörter. Kurze, gesprochene Sätze, keine Regieanweisungen im Text.
-- Eine klare Pointe am Ende, die überrascht. Die letzte Zeile ist die Pointe – KEIN „Folg uns"-Satz.
-- Diese Folgen gab es schon, wähle eine andere Situation:
+DAS WICHTIGSTE: WIEDERERKENNUNG. Die Zuschauer sollen denken „Das bin ich!" oder „Das ist genau mein Vater!"
+und das Reel jemandem schicken. Dafür:
+1. Überlege dir zuerst still mindestens 8 alltägliche Situationen, die fast JEDER in Deutschland kennt
+   (z. B. Selbstbedienungskasse, Paketbote klingelt nicht, Familien-WhatsApp-Gruppe, Passwort vergessen,
+   Parkplatzsuche, „Wir müssen mal wieder was machen", Arztpraxis-Warteschleife, Sonntag alles zu, IKEA-Aufbau,
+   Kühlschrank-Inventur, Drucker streikt, Urlaubs-Packliste). Nimm die mit dem stärksten „Ja, genau!"-Effekt,
+   die es noch nicht gab.
+2. Nutze 2–3 sehr konkrete, echte Details, die jeder schon erlebt oder gehört hat (typische Sätze, Geräusche,
+   Ansagen, Gewohnheiten). Konkrete Details sind lustig, allgemeine Aussagen nicht.
+3. Die Situation eskaliert leicht, Horst kommentiert trocken, was alle denken.
+4. Die letzte Zeile ist eine überraschende, aber logische Pointe. Erkläre den Witz NIE. Keine Moral.
+5. Kurze Zeilen (meist 3–10 Wörter), schneller Wechsel, gesprochene Alltagssprache.
+6. Schreibe so, dass die Stimmen Emotion bekommen: Ausrufe, Fragen, „Hä?", „Pfff.", „Ach komm!",
+   Pausen mit „…". KEINE Regieanweisungen in Klammern oder Sternchen – nur gesprochener Text.
+
+{BEISPIEL}
+
+Schreibe jetzt Folge {folge}.
+- {cfg['zeilen_min']}–{cfg['zeilen_max']} Dialogzeilen, meist abwechselnd A und B. Höchstens {cfg['max_woerter']} Wörter insgesamt.
+- Zeile 1 ist ein Hook, der sofort klar macht, worum es geht.
+- Diese Situationen gab es schon, nimm etwas anderes:
 {schon}
 
 Antworte NUR mit JSON:
-{{"titel": "kurzer Folgentitel, z. B. 'Im Baumarkt'",
-  "ort_suchbegriff": "englischer Stock-Video-Suchbegriff für den Ort, 2–3 Wörter, z. B. 'hardware store aisle'",
+{{"titel": "kurzer Folgentitel, z. B. 'Die Selbstbedienungskasse'",
+  "ort_suchbegriff": "englischer Stock-Video-Suchbegriff für den Ort, 2–3 Wörter",
   "zeilen": [{{"figur": "A", "text": "..."}}, {{"figur": "B", "text": "..."}}],
-  "caption": "1–2 Sätze, die zum Kommentieren einladen (z. B. eine Frage an die Zuschauer), 1–2 Emojis",
+  "caption": "1 Satz, der zum Markieren oder Kommentieren einlädt, z. B. 'Markier jemanden, der IMMER so ist 😂'",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"]}}"""
 
 

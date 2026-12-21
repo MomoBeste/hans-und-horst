@@ -81,11 +81,13 @@ def main() -> None:
 
     work = tempfile.mkdtemp(prefix="reel_")
     print("2/5 Stimmen aufnehmen …")
-    lines = []
-    for i, z in enumerate(script["zeilen"]):
+    lines, zeilen = [], script["zeilen"]
+    for i, z in enumerate(zeilen):
         f = figs[z["figur"]]
         audio = os.path.join(work, f"voice_{i}.mp3")
-        words = speak(z["text"], f["stimme"], audio, f.get("tempo", "+0%"), f.get("tonhoehe", "+0Hz"))
+        prev = zeilen[i - 1]["text"] if i > 0 else ""
+        nxt = zeilen[i + 1]["text"] if i + 1 < len(zeilen) else ""
+        words = speak(z["text"], f, audio, prev, nxt)
         lines.append({"figur": z["figur"], "text": z["text"], "audio": audio, "words": words})
         print(f"    {f['name']}: {z['text']}")
 
