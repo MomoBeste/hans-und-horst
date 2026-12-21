@@ -1,0 +1,61 @@
+{
+  "serien_name": "Hans & Horst",
+  "humor": "Harmloser Alltagshumor für alle Altersgruppen: Situationen, die jeder kennt (Baumarkt, Supermarktkasse, Arzttermin, Familienchat, Montagmorgen, Urlaub, Diät, Technik). Wiedererkennung statt Schockeffekt. Keine Beleidigungen, keine Politik, keine echten Personen oder Marken, keine Klischees über Gruppen.",
+  "figuren": [
+    {
+      "id": "A",
+      "name": "Hans",
+      "charakter": "Unerschütterlicher Optimist, Mitte 50, begeistert von jeder Kleinigkeit, hält sich für einen Heimwerker-Profi, ist es aber nicht.",
+      "stimme": "de-DE-FlorianMultilingualNeural",
+      "tempo": "+10%",
+      "tonhoehe": "+4Hz",
+      "aussehen": {
+        "kopf": "rund",
+        "haut": "#F2C9A0",
+        "haare": "#7A4A22",
+        "shirt": "#E8563F",
+        "brille": false,
+        "muetze": "#2E7DD1",
+        "bart": false
+      },
+      "untertitel_farbe": "#FFC94A"
+    },
+    {
+      "id": "B",
+      "name": "Horst",
+      "charakter": "Trockener Pessimist, Mitte 50, Hans' Nachbar und bester Freund, erwartet immer das Schlimmste und hat dabei leider oft recht.",
+      "stimme": "de-DE-KillianNeural",
+      "tempo": "-4%",
+      "tonhoehe": "-6Hz",
+      "aussehen": {
+        "kopf": "lang",
+        "haut": "#E8BE98",
+        "haare": "#9A9A9A",
+        "shirt": "#5C6B73",
+        "brille": true,
+        "muetze": null,
+        "bart": true
+      },
+      "untertitel_farbe": "#9AD7F5"
+    }
+  ],
+  "running_gags": [
+    "Horst sagt bei jeder neuen Idee von Hans: 'Das endet im Krankenhaus.'",
+    "Hans hat für alles 'ein YouTube-Video gesehen'.",
+    "Horsts Frau Brigitte wird oft erwähnt, ist aber nie zu sehen.",
+    "Am Ende hat Horst recht – oder ausnahmsweise doch Hans, und Horst ist beleidigt."
+  ],
+  "zeilen_min": 8,
+  "zeilen_max": 12,
+  "max_woerter": 110,
+  "feste_hashtags": [
+    "#comedy",
+    "#sketch",
+    "#lustig",
+    "#humor",
+    "#alltag"
+  ],
+  "musik_lautstaerke": 0.08,
+  "ki_kennzeichnung": true,
+  "claude_modell": "claude-sonnet-5-5"
+}
