@@ -1,0 +1,70 @@
+name: Täglicher Sketch (Reel)
+
+on:
+  schedule:
+    - cron: "5 16 * * *"   # täglich 17:05 Uhr Winterzeit / 18:05 Uhr Sommerzeit
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Nur Video erstellen, nicht hochladen (Testlauf)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-reel
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Reel erstellen und veröffentlichen
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_API_HOST: ${{ vars.IG_API_HOST }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            python bot/main.py --dry-run
+          else
+            python bot/main.py
+          fi
+
+      - name: Video als Download bereitstellen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ github.run_number }}
+          path: |
+            output/reel.mp4
+            output/caption.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Verlauf speichern
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          git add data/history.json
+          git diff --cached --quiet || git commit -m "Reel $(date -u +%F)"
+          git push
