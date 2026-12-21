@@ -10,8 +10,8 @@ import tempfile
 import requests
 
 sys.path.insert(0, os.path.dirname(__file__))
-from characters import build_overlays  # noqa: E402
-from footage import get_clip  # noqa: E402
+from characters import GESTEN, MIMIK  # noqa: E402
+from sfx import EFFEKTE  # noqa: E402
 from instagram import publish_reel, refresh_token  # noqa: E402
 from render import assemble  # noqa: E402
 from script_writer import write_script  # noqa: E402
@@ -28,6 +28,10 @@ def load_json(path, default):
             return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         return default
+
+
+def _ok(value, allowed, default):
+    return value if value in allowed else default
 
 
 def build_caption(script: dict, cfg: dict) -> str:
@@ -88,17 +92,22 @@ def main() -> None:
         prev = zeilen[i - 1]["text"] if i > 0 else ""
         nxt = zeilen[i + 1]["text"] if i + 1 < len(zeilen) else ""
         words = speak(z["text"], f, audio, prev, nxt)
-        lines.append({"figur": z["figur"], "text": z["text"], "audio": audio, "words": words})
+        lines.append({"figur": z["figur"], "text": z["text"], "audio": audio, "words": words,
+                      "mimik": _ok(z.get("mimik"), MIMIK, "neutral"),
+                      "geste": _ok(z.get("geste"), GESTEN, None),
+                      "reaktion": _ok(z.get("reaktion"), MIMIK, "neutral"),
+                      "reaktion_geste": _ok(z.get("reaktion_geste"), GESTEN, None)})
         print(f"    {f['name']}: {z['text']}")
 
-    print("3/5 Ort und Figuren vorbereiten …")
-    clip = os.path.join(work, "ort.mp4")
-    has_clip = get_clip(script.get("ort_suchbegriff", "living room"), clip, set(), min_seconds=6)
-    overlays = build_overlays(cfg["figuren"], work)
-
-    print("4/5 Video zusammensetzen …")
+    print("3/5 Animation rendern …")
+    s = script.get("schluss") or {}
+    other = [k for k in figs if k != zeilen[-1]["figur"]][0]
+    schluss = {"figur": s.get("figur") if s.get("figur") in figs else other,
+               "mimik": _ok(s.get("mimik"), MIMIK, "genervt"),
+               "geste": _ok(s.get("geste"), GESTEN, None)}
+    sfx = _ok(script.get("pointe_sfx"), EFFEKTE, "badumtss")
     video = os.path.join(OUT_DIR, "reel.mp4")
-    length = assemble(work, lines, clip if has_clip else None, overlays, figs, title,
+    length = assemble(work, lines, figs, title, schluss, sfx,
                       os.path.join(ROOT, "assets", "music"), cfg.get("musik_lautstaerke", 0.08), video)
     caption = build_caption(script, cfg)
     with open(os.path.join(OUT_DIR, "caption.txt"), "w", encoding="utf-8") as fh:

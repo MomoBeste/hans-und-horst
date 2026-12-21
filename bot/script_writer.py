@@ -29,7 +29,7 @@ def _prompt(cfg: dict, folge: int, bisherige: list[str]) -> str:
     figuren = "\n".join(f"- {f['id']} = {f['name']}: {f['charakter']}" for f in cfg["figuren"])
     gags = "\n".join(f"- {g}" for g in cfg.get("running_gags", []))
     schon = "\n".join(f"- {t}" for t in bisherige[-80:]) or "- (noch keine)"
-    return f"""Du bist Autor der deutschen Comedy-Sketch-Serie „{cfg['serien_name']}" für Instagram Reels (25–45 Sekunden).
+    return f"""Du bist Autor der deutschen Comedy-Sketch-Serie „{cfg['serien_name']}" für Instagram Reels (20–35 Sekunden, schnelles Tempo).
 
 Figuren:
 {figuren}
@@ -62,10 +62,21 @@ Schreibe jetzt Folge {folge}.
 - Diese Situationen gab es schon, nimm etwas anderes:
 {schon}
 
+REGIE pro Zeile (macht die Animation lebendig, wähle bewusst und abwechslungsreich):
+- "mimik" = Gesicht des Sprechers: neutral | freude | genervt | entsetzt | skeptisch | traurig
+- "geste" = Geste des Sprechers: unten | hoch | zeigen | verschraenkt | schulterzucken | facepalm
+- "reaktion" = Gesicht des ZUHÖRERS während der Zeile (gleiche Auswahl wie mimik) – die Kamera schneidet
+  bei starken Reaktionen kurz auf ihn, also gezielt einsetzen (z. B. Horst genervt, Hans entsetzt).
+- "schluss" = stumme Reaktion direkt nach der Pointe (Kamera zoomt drauf): wer und mit welchem Gesicht/Geste.
+- "pointe_sfx" = Soundeffekt nach der Pointe: badumtss (klassischer Witz) | grillen (peinliche Stille) |
+  boing (Slapstick/Überraschung).
+
 Antworte NUR mit JSON:
 {{"titel": "kurzer Folgentitel, z. B. 'Die Selbstbedienungskasse'",
-  "ort_suchbegriff": "englischer Stock-Video-Suchbegriff für den Ort, 2–3 Wörter",
-  "zeilen": [{{"figur": "A", "text": "..."}}, {{"figur": "B", "text": "..."}}],
+  "zeilen": [{{"figur": "A", "text": "...", "mimik": "freude", "geste": "hoch", "reaktion": "skeptisch"}},
+             {{"figur": "B", "text": "...", "mimik": "genervt", "geste": "verschraenkt", "reaktion": "neutral"}}],
+  "schluss": {{"figur": "B", "mimik": "genervt", "geste": "facepalm"}},
+  "pointe_sfx": "badumtss",
   "caption": "1 Satz, der zum Markieren oder Kommentieren einlädt, z. B. 'Markier jemanden, der IMMER so ist 😂'",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"]}}"""
 
