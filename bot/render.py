@@ -25,13 +25,17 @@ def duration(path: str) -> float:
     return float(json.loads(out)["format"]["duration"])
 
 
-def render_background(clip: str | None, seconds: float, out_path: str) -> None:
-    vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},"
-          f"gblur=sigma=3,eq=brightness=-0.08:saturation=0.9,setsar=1")
+def render_background(clip: str | None, seconds: float, out_path: str, seed: str = "") -> None:
     if clip:
         src = ["-stream_loop", "-1", "-i", clip]
-    else:
-        src = ["-f", "lavfi", "-i", f"gradients=s={W}x{H}:c0=0x2b3a55:c1=0x6b7f99:speed=0.008:r={FPS}"]
+        vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},"
+              f"gblur=sigma=3,eq=brightness=-0.08:saturation=0.9,setsar=1")
+    else:  # eigene Comic-Kulisse
+        from characters import draw_backdrop
+        png = out_path + ".png"
+        draw_backdrop(seed, png)
+        src = ["-loop", "1", "-framerate", str(FPS), "-i", png]
+        vf = f"fps={FPS},setsar=1"
     _run(["ffmpeg", "-y", *src, "-t", f"{seconds:.3f}", "-vf", vf, "-an",
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", out_path])
 
@@ -108,7 +112,7 @@ def assemble(workdir: str, lines: list[dict], background_clip: str | None, overl
 
     # 1) Hintergrund (Ort) über die ganze Folge
     bg = os.path.join(workdir, "bg.mp4")
-    render_background(background_clip, total, bg)
+    render_background(background_clip, total, bg, seed=title)
 
     # 2) Pro Zeile: Hintergrund-Abschnitt + Figuren mit Mundbewegung des Sprechers
     parts = []

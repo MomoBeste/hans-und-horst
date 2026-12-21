@@ -1,5 +1,6 @@
 """Zeichnet die beiden Serienfiguren als Overlay-Bilder (immer gleiches Aussehen = Wiedererkennung)."""
 import os
+import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -133,3 +134,43 @@ def build_overlays(figs: list[dict], out_dir: str) -> dict:
         _frame(figs, f["id"], False).save(os.path.join(d, "f_1.png"))
         paths[f["id"]] = os.path.join(d, "f_%d.png")
     return paths
+
+
+WALLS = [("#F6D7A7", "#E9C48C"), ("#BFE3D0", "#A6D3BC"), ("#C9D8F2", "#B3C6E8"),
+         ("#F4C6C6", "#E8AEAE"), ("#E3D5F2", "#D2BFE8"), ("#FFE9A8", "#F5D98A")]
+FLOORS = ["#B07A4F", "#8E8E8E", "#C9A66B", "#7A9E7E", "#A0765A"]
+
+
+def draw_backdrop(seed: str, out_path: str) -> None:
+    """Zeichnet eine einfache Comic-Kulisse (Wand, Boden, Fenster/Bild), Farben je Folge verschieden."""
+    rnd = random.Random(seed)
+    wall, stripe = rnd.choice(WALLS)
+    floor = rnd.choice(FLOORS)
+    img = Image.new("RGB", (W, H), _hex(wall)[:3])
+    d = ImageDraw.Draw(img)
+    for x in range(0, W, 90):  # Tapetenstreifen
+        d.rectangle([x, 0, x + 40, int(H * 0.68)], fill=_hex(stripe)[:3])
+    fy = int(H * 0.68)
+    d.rectangle([0, fy, W, H], fill=_hex(floor)[:3])
+    for y in range(fy + 60, H, 110):  # Dielen
+        d.line([(0, y), (W, y)], fill=_darker(floor, 0.85)[:3], width=6)
+    d.rectangle([0, fy - 24, W, fy], fill=(250, 250, 250))  # Fußleiste
+
+    # Fenster links oder rechts, Bild auf der anderen Seite
+    left = rnd.random() < 0.5
+    wx = 90 if left else W - 90 - 360
+    d.rounded_rectangle([wx, 330, wx + 360, 820], radius=18, fill=(255, 255, 255))
+    d.rectangle([wx + 22, 352, wx + 338, 798], fill=(158, 214, 245))
+    d.ellipse([wx + 220, 390, wx + 300, 470], fill=(255, 226, 120))  # Sonne
+    d.line([(wx + 180, 352), (wx + 180, 798)], fill=(255, 255, 255), width=14)
+    d.line([(wx + 22, 575), (wx + 338, 575)], fill=(255, 255, 255), width=14)
+    px = W - 90 - 300 if left else 90
+    d.rectangle([px, 420, px + 300, 640], fill=(120, 80, 50))
+    d.rectangle([px + 18, 438, px + 282, 622], fill=(250, 244, 230))
+    d.polygon([(px + 40, 600), (px + 130, 480), (px + 200, 560), (px + 240, 520), (px + 262, 600)],
+              fill=(120, 170, 120))
+    # Lampe
+    lx = W // 2 + rnd.randint(-120, 120)
+    d.line([(lx, 0), (lx, 170)], fill=(60, 60, 60), width=6)
+    d.pieslice([lx - 110, 120, lx + 110, 330], 180, 360, fill=(255, 255, 255))
+    img.save(out_path)
