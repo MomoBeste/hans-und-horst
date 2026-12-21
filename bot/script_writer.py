@@ -39,9 +39,7 @@ Antworte NUR mit JSON:
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"]}}"""
 
 
-def write_script(cfg: dict, history: list[dict]) -> dict:
-    folge = len(history) + 1
-    titel = [h.get("titel", "") for h in history]
+def _ask(model: str, prompt: str) -> str:
     resp = requests.post(
         API_URL,
         headers={
@@ -50,23 +48,51 @@ def write_script(cfg: dict, history: list[dict]) -> dict:
             "content-type": "application/json",
         },
         json={
-            "model": cfg.get("claude_modell", "claude-sonnet-5-5"),
-            "max_tokens": 2000,
-            "messages": [{"role": "user", "content": _prompt(cfg, folge, titel)}],
+            "model": model,
+            "max_tokens": 16000,  # genug Platz, auch wenn das Modell vorher intern nachdenkt
+            "messages": [{"role": "user", "content": prompt}],
         },
-        timeout=120,
+        timeout=300,
     )
-    resp.raise_for_status()
-    text = "".join(b.get("text", "") for b in resp.json()["content"] if b.get("type") == "text")
-    match = re.search(r"\{.*\}", text, re.S)
-    if not match:
-        raise RuntimeError(f"Claude hat kein JSON geliefert:\n{text}")
-    script = json.loads(match.group(0))
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Claude-API-Fehler {resp.status_code}: {resp.text[:500]}")
+    data = resp.json()
+    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+    if not text.strip():
+        typen = [b.get("type") for b in data.get("content", [])]
+        raise RuntimeError(f"Leere Antwort (stop_reason={data.get('stop_reason')}, Blöcke={typen})")
+    return text
+
+
+def _parse(text: str) -> dict:
+    text = re.sub(r"```(?:json)?", "", text)
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise RuntimeError(f"Kein JSON in der Antwort:\n{text[:800]}")
+    return json.loads(text[start:end + 1])
+
+
+def write_script(cfg: dict, history: list[dict]) -> dict:
+    folge = len(history) + 1
+    titel = [h.get("titel", "") for h in history]
+    prompt = _prompt(cfg, folge, titel)
+    modelle = list(dict.fromkeys([cfg.get("claude_modell", "claude-sonnet-5-5"), "claude-haiku-5-5"]))
 
     ids = {f["id"] for f in cfg["figuren"]}
-    zeilen = [z for z in script.get("zeilen", []) if z.get("figur") in ids and z.get("text", "").strip()]
-    if len(zeilen) < 4:
-        raise RuntimeError(f"Skript zu kurz oder fehlerhaft: {script}")
-    script["zeilen"] = zeilen
-    script["folge"] = folge
-    return script
+    fehler = []
+    for model in modelle:
+        for versuch in range(2):
+            try:
+                script = _parse(_ask(model, prompt))
+                zeilen = [z for z in script.get("zeilen", [])
+                          if z.get("figur") in ids and z.get("text", "").strip()]
+                if len(zeilen) < 4:
+                    raise RuntimeError(f"Skript zu kurz: {script}")
+                script["zeilen"] = zeilen
+                script["folge"] = folge
+                print(f"    (geschrieben mit {model})")
+                return script
+            except (RuntimeError, ValueError, requests.RequestException) as e:
+                fehler.append(f"{model} Versuch {versuch + 1}: {e}")
+                print(f"    {fehler[-1]}")
+    raise RuntimeError("Drehbuch konnte nicht erstellt werden:\n" + "\n".join(fehler))
